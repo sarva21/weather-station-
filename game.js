@@ -198,6 +198,7 @@ const gameState = {
   score: 0,
   best: Number(localStorage.getItem(STORAGE_KEY) || 0),
   timer: 0,
+  level2TimeLeft: 60,
   attempts: 0,
   weatherTarget: { condition: "CLEAR", targetScore: 500 },
   sensors: [
@@ -239,6 +240,7 @@ const drone = {
 
 const probes = [];
 const entities = [];
+const blockers = [];
 const particles = [];
 const popups = [];
 let dockSensors = [];
@@ -276,6 +278,7 @@ function resetLevel() {
 
   probes.length = 0;
   entities.length = 0;
+  blockers.length = 0;
   particles.length = 0;
   popups.length = 0;
   dockSensors = createDockSensors();
@@ -409,11 +412,16 @@ function updateForecast() {
   if (gameState.mode === GAME_STATES.LEVEL_1 && gameState.score >= 500) {
     gameState.mode = GAME_STATES.LEVEL_2;
     gameState.level = 2;
+    gameState.level2TimeLeft = 60;
     gameState.forecast = "GALE FORCE";
     gameState.weatherTarget = { condition: "GALE FORCE", targetScore: 1200 };
     gameState.windForce = (Math.random() < 0.5 ? -1 : 1) * 65;
     gameState.windTimer = 6;
-    addPopup(W / 2, 120, "LEVEL 2!", "#fbbf24");
+    blockers.push(
+      { x: 200, y: 210, vx: 130, r: 20 },
+      { x: 700, y: 290, vx: -150, r: 20 }
+    );
+    addPopup(W / 2, 120, "LEVEL 2: TIMED CHALLENGE (60s)!", "#fbbf24");
   } else if (gameState.mode === GAME_STATES.LEVEL_2 && gameState.score >= 1200) {
     winGame();
     return;
@@ -472,7 +480,16 @@ function update(dt) {
   if (!isPlaying()) return;
 
   gameState.timer += dt;
-  timerEl.textContent = formatTime(gameState.timer);
+  if (gameState.mode === GAME_STATES.LEVEL_2) {
+    gameState.level2TimeLeft = Math.max(0, gameState.level2TimeLeft - dt);
+    timerEl.textContent = formatTime(gameState.level2TimeLeft);
+    if (gameState.level2TimeLeft <= 0) {
+      endGame();
+      return;
+    }
+  } else {
+    timerEl.textContent = formatTime(gameState.timer);
+  }
   updateSensorReadings(gameState.timer);
   gameState.probeCooldown = Math.max(0, gameState.probeCooldown - dt);
   gameState.flashAlpha = Math.max(0, gameState.flashAlpha - dt * 1.4);
@@ -593,6 +610,24 @@ function update(dt) {
         spawnParticles(e.x, GROUND_Y, "#64748b", 5);
       }
       entities.splice(i, 1);
+    }
+  }
+
+  // Update moving blockers
+  for (const b of blockers) {
+    b.x += b.vx * dt;
+    if (b.x < b.r + 20 || b.x > W - b.r - 20) {
+      b.vx *= -1;
+    }
+    for (let j = probes.length - 1; j >= 0; j--) {
+      const p = probes[j];
+      const dx = p.x - b.x;
+      const dy = p.y - b.y;
+      if (dx * dx + dy * dy < (b.r + p.r) * (b.r + p.r)) {
+        probes.splice(j, 1);
+        spawnParticles(p.x, p.y, "#94a3b8", 6);
+        addPopup(b.x, b.y - 14, "BLOCKED!", "#94a3b8");
+      }
     }
   }
 
@@ -840,6 +875,17 @@ function draw() {
   ctx.arc(dishX, -drone.h / 2 - 10, 3.5, 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
+
+  // Moving blockers
+  for (const b of blockers) {
+    ctx.fillStyle = "#475569";
+    ctx.beginPath();
+    ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "#f43f5e";
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+  }
 
   // Particles
   for (const pt of particles) {
