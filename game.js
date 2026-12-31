@@ -47,6 +47,74 @@ const GAME_STATES = {
   LOSE: "LOSE",
 };
 
+class Sensor {
+  constructor({ id, slotType, name, color, accentColor, unit, x = 0, y = 0, r = 16 }) {
+    this.id = id;
+    this.slotType = slotType;
+    this.name = name;
+    this.color = color;
+    this.accentColor = accentColor;
+    this.unit = unit;
+    this.x = x;
+    this.y = y;
+    this.r = r;
+    this.mounted = false;
+    this.reading = 0;
+  }
+}
+
+class Anemometer extends Sensor {
+  constructor(x = 0, y = 0) {
+    super({
+      id: "anemometer",
+      slotType: "WIND",
+      name: "Anemometer",
+      color: "#38bdf8",
+      accentColor: "#bae6fd",
+      unit: "km/h",
+      x,
+      y,
+    });
+    this.cupCount = 3;
+    this.spinSpeed = 4.5;
+  }
+}
+
+class Thermometer extends Sensor {
+  constructor(x = 0, y = 0) {
+    super({
+      id: "thermometer",
+      slotType: "TEMP",
+      name: "Thermometer",
+      color: "#fb923c",
+      accentColor: "#fed7aa",
+      unit: "°C",
+      x,
+      y,
+    });
+    this.minTemp = -10;
+    this.maxTemp = 45;
+    this.mercuryLevel = 0.6;
+  }
+}
+
+class Barometer extends Sensor {
+  constructor(x = 0, y = 0) {
+    super({
+      id: "barometer",
+      slotType: "PRESSURE",
+      name: "Barometer",
+      color: "#a855f7",
+      accentColor: "#e9d5ff",
+      unit: "hPa",
+      x,
+      y,
+    });
+    this.baselinePressure = 1013;
+    this.needleAngle = 0.25;
+  }
+}
+
 const keys = { left: false, right: false };
 
 const gameState = {
