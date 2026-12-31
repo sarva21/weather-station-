@@ -453,37 +453,109 @@ function draw() {
     ctx.translate((Math.random() - 0.5) * mag, (Math.random() - 0.5) * mag);
   }
 
-  // Sky gradient shifts with level
+  // Colourful sky gradient
   const skyGrad = ctx.createLinearGradient(0, 0, 0, H);
-  if (gameState.level >= 4) {
-    skyGrad.addColorStop(0, "#140f2d");
-    skyGrad.addColorStop(1, "#2a1b4e");
-  } else if (gameState.level >= 2) {
-    skyGrad.addColorStop(0, "#0f213d");
-    skyGrad.addColorStop(1, "#1e3a5f");
+  if (gameState.level >= 2) {
+    skyGrad.addColorStop(0, "#1e1b4b");
+    skyGrad.addColorStop(0.55, "#312e81");
+    skyGrad.addColorStop(1, "#0f766e");
   } else {
-    skyGrad.addColorStop(0, "#0c2340");
-    skyGrad.addColorStop(1, "#1d4e78");
+    skyGrad.addColorStop(0, "#0284c7");
+    skyGrad.addColorStop(0.55, "#38bdf8");
+    skyGrad.addColorStop(1, "#bae6fd");
   }
   ctx.fillStyle = skyGrad;
   ctx.fillRect(0, 0, W, H);
 
+  // Sun / atmospheric glow
+  ctx.fillStyle = gameState.level >= 2 ? "rgba(253, 224, 71, 0.25)" : "rgba(253, 224, 71, 0.9)";
+  ctx.beginPath();
+  ctx.arc(W - 110, 82, 34, 0, Math.PI * 2);
+  ctx.fill();
+
   // Background parallax clouds
   for (const c of bgClouds) {
-    drawCloudShape(c.x, c.y, 32 * c.scale, "rgba(255, 255, 255, 0.08)");
+    drawCloudShape(c.x, c.y, 32 * c.scale, "rgba(255, 255, 255, 0.25)");
   }
 
-  // Hilltop ground & Weather Station base
-  ctx.fillStyle = "#142438";
-  ctx.fillRect(0, GROUND_Y, W, H - GROUND_Y);
-  ctx.fillStyle = "#1e3552";
-  ctx.fillRect(0, GROUND_Y, W, 6);
+  // Rolling hills
+  ctx.fillStyle = "#15803d";
+  ctx.beginPath();
+  ctx.moveTo(0, GROUND_Y);
+  ctx.quadraticCurveTo(180, GROUND_Y - 95, 390, GROUND_Y);
+  ctx.quadraticCurveTo(620, GROUND_Y - 75, W, GROUND_Y - 15);
+  ctx.lineTo(W, GROUND_Y);
+  ctx.closePath();
+  ctx.fill();
 
-  // Station Tower silhouette in center
-  ctx.fillStyle = "#243b55";
-  ctx.fillRect(W / 2 - 26, GROUND_Y + 6, 52, 46);
+  ctx.fillStyle = "#166534";
+  ctx.beginPath();
+  ctx.moveTo(0, GROUND_Y);
+  ctx.quadraticCurveTo(260, GROUND_Y - 55, 520, GROUND_Y);
+  ctx.quadraticCurveTo(760, GROUND_Y - 60, W, GROUND_Y);
+  ctx.closePath();
+  ctx.fill();
+
+  // Coastal water below deck
+  ctx.fillStyle = "#0369a1";
+  ctx.fillRect(0, GROUND_Y + 18, W, H - (GROUND_Y + 18));
+  ctx.fillStyle = "rgba(125, 211, 252, 0.35)";
+  for (let wx = 20; wx < W; wx += 90) {
+    ctx.fillRect(wx, GROUND_Y + 32, 42, 3);
+    ctx.fillRect(wx + 28, GROUND_Y + 46, 36, 3);
+  }
+
+  // Coastal deck
+  ctx.fillStyle = "#92400e";
+  ctx.fillRect(0, GROUND_Y, W, 20);
+  ctx.fillStyle = "#b45309";
+  ctx.fillRect(0, GROUND_Y, W, 5);
+  for (let px = 0; px < W; px += 48) {
+    ctx.fillStyle = "#78350f";
+    ctx.fillRect(px, GROUND_Y + 5, 3, 15);
+  }
+
+  // Wind tower (left side)
+  const towerX = 110;
+  ctx.fillStyle = "#e2e8f0";
+  ctx.beginPath();
+  ctx.moveTo(towerX - 10, GROUND_Y);
+  ctx.lineTo(towerX - 4, GROUND_Y - 110);
+  ctx.lineTo(towerX + 4, GROUND_Y - 110);
+  ctx.lineTo(towerX + 10, GROUND_Y);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = "#ef4444";
+  ctx.fillRect(towerX - 6, GROUND_Y - 75, 12, 14);
+  ctx.fillRect(towerX - 5, GROUND_Y - 38, 10, 14);
+
+  // Spinning wind turbine blades
+  ctx.save();
+  ctx.translate(towerX, GROUND_Y - 110);
+  ctx.rotate(drone.dishAngle * 0.8);
+  ctx.strokeStyle = "#f8fafc";
+  ctx.lineWidth = 4;
+  for (let b = 0; b < 3; b++) {
+    ctx.rotate((Math.PI * 2) / 3);
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(0, -28);
+    ctx.stroke();
+  }
+  ctx.fillStyle = "#fbbf24";
+  ctx.beginPath();
+  ctx.arc(0, 0, 5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
+  // Weather Station platform (center)
+  ctx.fillStyle = "#334155";
+  ctx.fillRect(W / 2 - 70, GROUND_Y - 10, 140, 12);
   ctx.fillStyle = "#38bdf8";
-  ctx.fillRect(W / 2 - 14, GROUND_Y + 18, 28, 8);
+  ctx.fillRect(W / 2 - 70, GROUND_Y - 10, 140, 3);
+  ctx.fillStyle = "#1e293b";
+  ctx.fillRect(W / 2 - 52, GROUND_Y + 2, 12, 16);
+  ctx.fillRect(W / 2 + 40, GROUND_Y + 2, 12, 16);
 
   // Probes
   for (const p of probes) {
