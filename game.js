@@ -47,6 +47,44 @@ const GAME_STATES = {
   LOSE: "LOSE",
 };
 
+const WEATHER_PATTERNS = {
+  SUNNY: {
+    name: "SUNNY",
+    wind: { min: 5, max: 15, unit: "km/h" },
+    temp: { min: 24, max: 34, unit: "°C" },
+    pressure: { min: 1018, max: 1026, unit: "hPa" },
+  },
+  WINDY: {
+    name: "WINDY",
+    wind: { min: 35, max: 60, unit: "km/h" },
+    temp: { min: 14, max: 22, unit: "°C" },
+    pressure: { min: 1002, max: 1012, unit: "hPa" },
+  },
+  RAINY: {
+    name: "RAINY",
+    wind: { min: 18, max: 32, unit: "km/h" },
+    temp: { min: 12, max: 19, unit: "°C" },
+    pressure: { min: 998, max: 1008, unit: "hPa" },
+  },
+  STORMY: {
+    name: "STORMY",
+    wind: { min: 65, max: 95, unit: "km/h" },
+    temp: { min: 10, max: 17, unit: "°C" },
+    pressure: { min: 975, max: 992, unit: "hPa" },
+  },
+};
+
+function sampleWeatherReadings(patternKey) {
+  const p = WEATHER_PATTERNS[patternKey] || WEATHER_PATTERNS.SUNNY;
+  const randIn = (min, max) => Math.round(min + Math.random() * (max - min));
+  return {
+    pattern: p.name,
+    wind: randIn(p.wind.min, p.wind.max),
+    temp: randIn(p.temp.min, p.temp.max),
+    pressure: randIn(p.pressure.min, p.pressure.max),
+  };
+}
+
 class Sensor {
   constructor({ id, slotType, name, color, accentColor, unit, x = 0, y = 0, r = 16 }) {
     this.id = id;
