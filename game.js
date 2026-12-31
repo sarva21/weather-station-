@@ -58,9 +58,9 @@ const gameState = {
   attempts: 0,
   weatherTarget: { condition: "CLEAR", targetScore: 500 },
   sensors: [
-    { id: "WIND", label: "WIND", x: W / 2 - 48, y: GROUND_Y - 22, r: 16, mounted: false },
-    { id: "TEMP", label: "TEMP", x: W / 2, y: GROUND_Y - 22, r: 16, mounted: false },
-    { id: "PRESSURE", label: "PRESSURE", x: W / 2 + 48, y: GROUND_Y - 22, r: 16, mounted: false },
+    { id: "WIND", label: "WIND", color: "#38bdf8", x: W / 2 - 54, y: GROUND_Y - 26, r: 18, mounted: false },
+    { id: "TEMP", label: "TEMP", color: "#fb923c", x: W / 2, y: GROUND_Y - 26, r: 18, mounted: false },
+    { id: "PRESSURE", label: "PRESSURE", color: "#a855f7", x: W / 2 + 54, y: GROUND_Y - 26, r: 18, mounted: false },
   ],
   dragging: { active: false, startX: 0, currentX: 0 },
   hp: 100,
@@ -559,20 +559,32 @@ function draw() {
   // Three mounting slots for WIND, TEMP, and PRESSURE sensors
   for (const slot of gameState.sensors) {
     ctx.save();
+    // Outer colourful glow ring
+    ctx.beginPath();
+    ctx.arc(slot.x, slot.y, slot.r + 3, 0, Math.PI * 2);
+    ctx.strokeStyle = slot.color;
+    ctx.globalAlpha = slot.mounted ? 0.85 : 0.35;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Dashed circular slot
+    ctx.globalAlpha = 1;
     ctx.beginPath();
     ctx.arc(slot.x, slot.y, slot.r, 0, Math.PI * 2);
-    ctx.fillStyle = slot.mounted ? "rgba(52, 211, 153, 0.25)" : "rgba(15, 23, 42, 0.65)";
+    ctx.fillStyle = slot.mounted ? "rgba(52, 211, 153, 0.28)" : "rgba(15, 23, 42, 0.78)";
     ctx.fill();
-    ctx.setLineDash(slot.mounted ? [] : [4, 3]);
-    ctx.lineWidth = 2;
-    ctx.strokeStyle = slot.mounted ? "#34d399" : "#38bdf8";
+    ctx.setLineDash(slot.mounted ? [] : [5, 4]);
+    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = slot.mounted ? "#34d399" : slot.color;
     ctx.stroke();
     ctx.setLineDash([]);
 
+    // Clear label
     ctx.font = "bold 9px Segoe UI, sans-serif";
     ctx.textAlign = "center";
-    ctx.fillStyle = slot.mounted ? "#34d399" : "#bae6fd";
-    ctx.fillText(slot.label, slot.x, slot.y + 3);
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = "#ffffff";
+    ctx.fillText(slot.label, slot.x, slot.y);
     ctx.restore();
   }
 
