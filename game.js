@@ -105,6 +105,23 @@ const bgClouds = Array.from({ length: 7 }, (_, i) => ({
 
 bestEl.textContent = gameState.best;
 
+function resetLevel() {
+  gameState.spawnTimer = 0.6;
+  gameState.probeCooldown = 0;
+  gameState.windForce = 0;
+  gameState.windTimer = 0;
+  gameState.flashAlpha = 0;
+  gameState.shakeTime = 0;
+
+  drone.x = W / 2;
+  drone.vx = 0;
+
+  probes.length = 0;
+  entities.length = 0;
+  particles.length = 0;
+  popups.length = 0;
+}
+
 function resetGame() {
   gameState.score = 0;
   gameState.timer = 0;
@@ -114,21 +131,8 @@ function resetGame() {
   gameState.forecast = "CLEAR";
   gameState.weatherTarget = { condition: "CLEAR", targetScore: 500 };
   gameState.dragging = { active: false, startX: 0, currentX: 0 };
-  gameState.flashAlpha = 0;
-  gameState.shakeTime = 0;
-  gameState.spawnTimer = 0.6;
-  gameState.probeCooldown = 0;
-  gameState.windForce = 0;
-  gameState.windTimer = 0;
 
-  drone.x = W / 2;
-  drone.vx = 0;
-
-  probes.length = 0;
-  entities.length = 0;
-  particles.length = 0;
-  popups.length = 0;
-
+  resetLevel();
   updateHUD();
 }
 
