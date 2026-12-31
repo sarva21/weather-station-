@@ -165,6 +165,19 @@ const probes = [];
 const entities = [];
 const particles = [];
 const popups = [];
+let dockSensors = [];
+
+function createDockSensors() {
+  const dockY = H - 26;
+  const spacing = 105;
+  return [
+    new Anemometer(W / 2 - spacing, dockY),
+    new Thermometer(W / 2, dockY),
+    new Barometer(W / 2 + spacing, dockY),
+  ];
+}
+
+dockSensors = createDockSensors();
 const bgClouds = Array.from({ length: 7 }, (_, i) => ({
   x: (W / 7) * i + Math.random() * 60,
   y: 45 + Math.random() * 140,
@@ -189,6 +202,7 @@ function resetLevel() {
   entities.length = 0;
   particles.length = 0;
   popups.length = 0;
+  dockSensors = createDockSensors();
 }
 
 function resetGame() {
@@ -750,6 +764,38 @@ function draw() {
     ctx.fillText(pop.text, pop.x, pop.y);
   }
   ctx.globalAlpha = 1;
+
+  // Translucent bottom sensor dock
+  const dockW = 340;
+  const dockH = 44;
+  const dockX = W / 2 - dockW / 2;
+  const dockY = H - dockH - 4;
+  ctx.save();
+  ctx.fillStyle = "rgba(15, 23, 42, 0.72)";
+  ctx.strokeStyle = "rgba(148, 197, 255, 0.28)";
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.roundRect(dockX, dockY, dockW, dockH, 12);
+  ctx.fill();
+  ctx.stroke();
+
+  // Three evenly spaced sensors in the dock
+  for (const sensor of dockSensors) {
+    ctx.beginPath();
+    ctx.arc(sensor.x, sensor.y, sensor.r, 0, Math.PI * 2);
+    ctx.fillStyle = sensor.color;
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = sensor.accentColor;
+    ctx.stroke();
+
+    ctx.font = "bold 9px Segoe UI, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = "#0f172a";
+    ctx.fillText(sensor.slotType, sensor.x, sensor.y);
+  }
+  ctx.restore();
 
   // Lightning / damage flash
   if (gameState.flashAlpha > 0) {
