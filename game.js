@@ -107,6 +107,7 @@ function updateSensorReadings(time) {
   };
 
   for (const sensor of dockSensors) {
+    const prev = sensor.reading;
     if (sensor.slotType === "WIND") {
       sensor.reading = waveValue(p.wind, 1.4, 0, 2.2);
     } else if (sensor.slotType === "TEMP") {
@@ -114,6 +115,8 @@ function updateSensorReadings(time) {
     } else if (sensor.slotType === "PRESSURE") {
       sensor.reading = waveValue(p.pressure, 0.5, 3.4, 1.2);
     }
+    sensor.trend =
+      sensor.reading > prev ? "↑" : sensor.reading < prev ? "↓" : "→";
   }
 }
 
@@ -880,6 +883,33 @@ function draw() {
     ctx.fillStyle = "#0f172a";
     ctx.fillText(sensor.slotType, 0, 0);
     ctx.restore();
+
+    // Telemetry badge for mounted sensors
+    if (sensor.mounted) {
+      const trend = sensor.trend || "→";
+      const badgeText = `${sensor.reading} ${sensor.unit} ${trend}`;
+      ctx.save();
+      ctx.font = "bold 10px Segoe UI, sans-serif";
+      const textW = ctx.measureText(badgeText).width;
+      const badgeW = textW + 14;
+      const badgeH = 20;
+      const bx = sensor.x - badgeW / 2;
+      const by = sensor.y - sensor.r - 28;
+
+      ctx.fillStyle = "rgba(15, 23, 42, 0.88)";
+      ctx.strokeStyle = sensor.color;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(bx, by, badgeW, badgeH, 6);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = "#f8fafc";
+      ctx.fillText(badgeText, sensor.x, by + badgeH / 2);
+      ctx.restore();
+    }
   }
   ctx.restore();
 
