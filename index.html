@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Weather Station — 2D HTML5 Game</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="game-shell">
+    <header class="hud">
+      <div class="hud-group">
+        <div class="hud-item">
+          <span class="label">SCORE</span>
+          <span id="score-val" class="value">0</span>
+        </div>
+        <div class="hud-item">
+          <span class="label">BEST</span>
+          <span id="best-val" class="value">0</span>
+        </div>
+        <div class="hud-item">
+          <span class="label">LEVEL</span>
+          <span id="level-val" class="value">1</span>
+        </div>
+      </div>
+
+      <div class="hud-group">
+        <div class="hud-item forecast-box">
+          <span class="label">FORECAST</span>
+          <span id="weather-val" class="value">CLEAR</span>
+        </div>
+        <div class="hud-item integrity-box">
+          <span class="label">STATION HP</span>
+          <div class="hp-bar-bg">
+            <div id="hp-bar-fill" class="hp-bar-fill"></div>
+          </div>
+        </div>
+        <button id="pause-btn" class="hud-btn" type="button" title="Pause (P)">⏸</button>
+      </div>
+    </header>
+
+    <main class="canvas-wrap">
+      <canvas id="game-canvas" width="900" height="560"></canvas>
+
+      <div id="start-overlay" class="overlay">
+        <div class="panel">
+          <div class="badge">2D ARCADE SIMULATION</div>
+          <h1>WEATHER STATION</h1>
+          <p class="subtitle">
+            Operate the hilltop Weather Drone. Collect <strong>Solar Orbs</strong> &amp; <strong>Rain Data</strong>,
+            launch <strong>Weather Probes</strong> to neutralize <strong>Storm Clouds</strong>, and dodge <strong>Lightning</strong>!
+          </p>
+          <div class="controls-grid">
+            <div><kbd>A</kbd> <kbd>D</kbd> or <kbd>←</kbd> <kbd>→</kbd> Move Drone</div>
+            <div><kbd>SPACE</kbd> or <kbd>CLICK</kbd> Launch Probe</div>
+            <div><kbd>P</kbd> Pause Game</div>
+          </div>
+          <button id="start-btn" class="primary-btn" type="button">START SHIFT</button>
+        </div>
+      </div>
+
+      <div id="pause-overlay" class="overlay hidden">
+        <div class="panel">
+          <h2>SHIFT PAUSED</h2>
+          <p class="subtitle">Atmospheric sensors on standby.</p>
+          <button id="resume-btn" class="primary-btn" type="button">RESUME</button>
+        </div>
+      </div>
+
+      <div id="gameover-overlay" class="overlay hidden">
+        <div class="panel">
+          <div class="badge danger">STATION OFFLINE</div>
+          <h2>STORM OVERLOAD</h2>
+          <p class="subtitle">Final Score: <strong id="final-score">0</strong> &bull; Best: <strong id="final-best">0</strong></p>
+          <button id="restart-btn" class="primary-btn" type="button">REBUILD &amp; RETRY</button>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
