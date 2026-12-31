@@ -58,10 +58,9 @@ const gameState = {
   attempts: 0,
   weatherTarget: { condition: "CLEAR", targetScore: 500 },
   sensors: [
-    { id: "anemometer", label: "Anemometer", active: true },
-    { id: "barometer", label: "Barometer", active: true },
-    { id: "rainGauge", label: "Rain Gauge", active: true },
-    { id: "solarPanel", label: "Solar Panel", active: true },
+    { id: "WIND", label: "WIND", x: W / 2 - 48, y: GROUND_Y - 22, r: 16, mounted: false },
+    { id: "TEMP", label: "TEMP", x: W / 2, y: GROUND_Y - 22, r: 16, mounted: false },
+    { id: "PRESSURE", label: "PRESSURE", x: W / 2 + 48, y: GROUND_Y - 22, r: 16, mounted: false },
   ],
   dragging: { active: false, startX: 0, currentX: 0 },
   hp: 100,
@@ -550,12 +549,32 @@ function draw() {
 
   // Weather Station platform (center)
   ctx.fillStyle = "#334155";
-  ctx.fillRect(W / 2 - 70, GROUND_Y - 10, 140, 12);
+  ctx.fillRect(W / 2 - 90, GROUND_Y - 10, 180, 12);
   ctx.fillStyle = "#38bdf8";
-  ctx.fillRect(W / 2 - 70, GROUND_Y - 10, 140, 3);
+  ctx.fillRect(W / 2 - 90, GROUND_Y - 10, 180, 3);
   ctx.fillStyle = "#1e293b";
-  ctx.fillRect(W / 2 - 52, GROUND_Y + 2, 12, 16);
-  ctx.fillRect(W / 2 + 40, GROUND_Y + 2, 12, 16);
+  ctx.fillRect(W / 2 - 70, GROUND_Y + 2, 12, 16);
+  ctx.fillRect(W / 2 + 58, GROUND_Y + 2, 12, 16);
+
+  // Three mounting slots for WIND, TEMP, and PRESSURE sensors
+  for (const slot of gameState.sensors) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(slot.x, slot.y, slot.r, 0, Math.PI * 2);
+    ctx.fillStyle = slot.mounted ? "rgba(52, 211, 153, 0.25)" : "rgba(15, 23, 42, 0.65)";
+    ctx.fill();
+    ctx.setLineDash(slot.mounted ? [] : [4, 3]);
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = slot.mounted ? "#34d399" : "#38bdf8";
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.font = "bold 9px Segoe UI, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillStyle = slot.mounted ? "#34d399" : "#bae6fd";
+    ctx.fillText(slot.label, slot.x, slot.y + 3);
+    ctx.restore();
+  }
 
   // Probes
   for (const p of probes) {
