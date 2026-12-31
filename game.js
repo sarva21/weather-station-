@@ -292,6 +292,7 @@ function resetGame() {
   gameState.dragging = { active: false, startX: 0, currentX: 0 };
 
   resetLevel();
+  updateForecastControls();
   updateHUD();
 }
 
@@ -300,6 +301,22 @@ function formatTime(seconds) {
   const mins = String(Math.floor(total / 60)).padStart(2, "0");
   const secs = String(total % 60).padStart(2, "0");
   return `${mins}:${secs}`;
+}
+
+function allSensorsDeployed() {
+  return gameState.sensors.every((s) => s.mounted);
+}
+
+function updateForecastControls() {
+  const ready = allSensorsDeployed();
+  predBtns.forEach((btn) => {
+    btn.disabled = !ready;
+    if (!ready) btn.classList.remove("active");
+  });
+  submitForecastBtn.disabled = !ready;
+  if (!ready) {
+    gameState.selectedForecast = null;
+  }
 }
 
 function updateHUD() {
@@ -524,6 +541,7 @@ function update(dt) {
       addPopup(e.x, e.y, `+${pts} SCANNED!`, "#c084fc");
       entities.splice(i, 1);
       updateForecast();
+      updateForecastControls();
       updateHUD();
       continue;
     }
@@ -560,6 +578,7 @@ function update(dt) {
 
       entities.splice(i, 1);
       updateForecast();
+      updateForecastControls();
       updateHUD();
       continue;
     }
@@ -940,7 +959,7 @@ function loop(timestamp) {
 });
 
 submitForecastBtn.addEventListener("click", () => {
-  if (!isPlaying()) return;
+  if (!isPlaying() || !allSensorsDeployed()) return;
   if (!gameState.selectedForecast) {
     addPopup(W / 2, H - 70, "SELECT A FORECAST FIRST!", "#fbbf24");
     return;
@@ -1063,6 +1082,7 @@ function handlePointerEnd() {
       spawnParticles(matchingSlot.x, matchingSlot.y, sensor.color, 14);
       addPopup(matchingSlot.x, matchingSlot.y - 20, `${sensor.slotType} MOUNTED! +100`, sensor.color);
       updateForecast();
+      updateForecastControls();
       updateHUD();
     } else {
       sensor.x = gameState.dragging.originX;
@@ -1116,7 +1136,7 @@ predBtns.forEach((btn) => {
 });
 
 submitForecastBtn.addEventListener("click", () => {
-  if (!isPlaying()) return;
+  if (!isPlaying() || !allSensorsDeployed()) return;
   if (!gameState.selectedForecast) {
     addPopup(W / 2, H - 70, "SELECT A FORECAST FIRST!", "#fbbf24");
     return;
