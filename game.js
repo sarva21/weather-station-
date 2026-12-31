@@ -4,6 +4,7 @@ const ctx = canvas.getContext("2d");
 const scoreEl = document.getElementById("score-val");
 const bestEl = document.getElementById("best-val");
 const levelEl = document.getElementById("level-val");
+const timerEl = document.getElementById("timer-val");
 const weatherEl = document.getElementById("weather-val");
 const hpFillEl = document.getElementById("hp-bar-fill");
 
@@ -18,6 +19,7 @@ const winBestEl = document.getElementById("win-best");
 
 const startBtn = document.getElementById("start-btn");
 const pauseBtn = document.getElementById("pause-btn");
+const hudRestartBtn = document.getElementById("hud-restart-btn");
 const resumeBtn = document.getElementById("resume-btn");
 const restartBtn = document.getElementById("restart-btn");
 const winRestartBtn = document.getElementById("win-restart-btn");
@@ -136,10 +138,18 @@ function resetGame() {
   updateHUD();
 }
 
+function formatTime(seconds) {
+  const total = Math.floor(seconds);
+  const mins = String(Math.floor(total / 60)).padStart(2, "0");
+  const secs = String(total % 60).padStart(2, "0");
+  return `${mins}:${secs}`;
+}
+
 function updateHUD() {
   scoreEl.textContent = gameState.score;
   bestEl.textContent = gameState.best;
   levelEl.textContent = gameState.level;
+  timerEl.textContent = formatTime(gameState.timer);
   weatherEl.textContent = gameState.forecast;
 
   const pct = Math.max(0, Math.min(100, gameState.hp));
@@ -288,6 +298,7 @@ function update(dt) {
   if (!isPlaying()) return;
 
   gameState.timer += dt;
+  timerEl.textContent = formatTime(gameState.timer);
   gameState.probeCooldown = Math.max(0, gameState.probeCooldown - dt);
   gameState.flashAlpha = Math.max(0, gameState.flashAlpha - dt * 1.4);
   gameState.shakeTime = Math.max(0, gameState.shakeTime - dt);
@@ -657,6 +668,7 @@ function togglePause() {
 startBtn.addEventListener("click", startGame);
 restartBtn.addEventListener("click", startGame);
 winRestartBtn.addEventListener("click", startGame);
+hudRestartBtn.addEventListener("click", startGame);
 pauseBtn.addEventListener("click", togglePause);
 resumeBtn.addEventListener("click", togglePause);
 
