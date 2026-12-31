@@ -116,6 +116,7 @@ body {
   border: 1px solid var(--border);
   box-shadow: 0 22px 60px rgba(0, 0, 0, 0.55);
   background: #0a1628;
+  touch-action: none;
 }
 
 #game-canvas {

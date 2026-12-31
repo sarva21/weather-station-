@@ -892,8 +892,11 @@ canvas.addEventListener("pointermove", (e) => {
   gameState.pointer.y = pos.y;
 
   if (gameState.dragging.active && gameState.dragging.sensor) {
-    gameState.dragging.sensor.x = pos.x - gameState.dragging.offsetX;
-    gameState.dragging.sensor.y = pos.y - gameState.dragging.offsetY;
+    const s = gameState.dragging.sensor;
+    const rawX = pos.x - gameState.dragging.offsetX;
+    const rawY = pos.y - gameState.dragging.offsetY;
+    s.x = Math.max(s.r, Math.min(W - s.r, rawX));
+    s.y = Math.max(s.r, Math.min(H - s.r, rawY));
     return;
   }
 
