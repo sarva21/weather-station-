@@ -849,41 +849,95 @@ window.addEventListener("keyup", (e) => {
   if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") keys.right = false;
 });
 
-canvas.addEventListener("pointerdown", (e) => {
+function getCanvasCoords(e) {
   const rect = canvas.getBoundingClientRect();
-  const x = (e.clientX - rect.left) * (W / rect.width);
-  gameState.dragging.active = true;
-  gameState.dragging.startX = x;
-  gameState.dragging.currentX = x;
+  return {
+    x: (e.clientX - rect.left) * (W / rect.width),
+    y: (e.clientY - rect.top) * (H / rect.height),
+  };
+}
+
+canvas.addEventListener("pointerdown", (e) => {
+  const pos = getCanvasCoords(e);
+  gameState.pointer.x = pos.x;
+  gameState.pointer.y = pos.y;
+
+  // Check if user grabbed a sensor from the dock
+  for (const sensor of dockSensors) {
+    if (sensor.mounted) continue;
+    const dx = pos.x - sensor.x;
+    const dy = pos.y - sensor.y;
+    if (dx * dx + dy * dy <= (sensor.r + 6) * (sensor.r + 6)) {
+      gameState.dragging = {
+        active: true,
+        sensor,
+        originX: sensor.x,
+        originY: sensor.y,
+        offsetX: dx,
+        offsetY: dy,
+      };
+      if (canvas.setPointerCapture) {
+        canvas.setPointerCapture(e.pointerId);
+      }
+      return;
+    }
+  }
+
   fireProbe();
 });
 
 canvas.addEventListener("pointermove", (e) => {
-  const rect = canvas.getBoundingClientRect();
-  const targetX = (e.clientX - rect.left) * (W / rect.width);
-  const targetY = (e.clientY - rect.top) * (H / rect.height);
-  gameState.pointer.x = targetX;
-  gameState.pointer.y = targetY;
+  const pos = getCanvasCoords(e);
+  gameState.pointer.x = pos.x;
+  gameState.pointer.y = pos.y;
+
+  if (gameState.dragging.active && gameState.dragging.sensor) {
+    gameState.dragging.sensor.x = pos.x - gameState.dragging.offsetX;
+    gameState.dragging.sensor.y = pos.y - gameState.dragging.offsetY;
+    return;
+  }
 
   if (!isPlaying()) return;
-  if (gameState.dragging.active) {
-    gameState.dragging.currentX = targetX;
+  drone.x = Math.max(drone.w / 2 + 10, Math.min(W - drone.w / 2 - 10, pos.x));
+});
+
+function handlePointerEnd() {
+  if (!gameState.dragging.active || !gameState.dragging.sensor) {
+    gameState.dragging.active = false;
+    return;
   }
-  drone.x = Math.max(drone.w / 2 + 10, Math.min(W - drone.w / 2 - 10, targetX));
-});
 
-canvas.addEventListener("pointerleave", () => {
-  gameState.pointer.x = -999;
-  gameState.pointer.y = -999;
-});
+  const sensor = gameState.dragging.sensor;
+  const matchingSlot = gameState.sensors.find((s) => s.id === sensor.slotType);
 
-window.addEventListener("pointerup", () => {
-  gameState.dragging.active = false;
-});
+  if (matchingSlot && !matchingSlot.mounted) {
+    const dx = sensor.x - matchingSlot.x;
+    const dy = sensor.y - matchingSlot.y;
+    const snapDist = matchingSlot.r + sensor.r + 8;
+    if (dx * dx + dy * dy <= snapDist * snapDist) {
+      sensor.x = matchingSlot.x;
+      sensor.y = matchingSlot.y;
+      sensor.mounted = true;
+      matchingSlot.mounted = true;
+      gameState.score += 100;
+      spawnParticles(matchingSlot.x, matchingSlot.y, sensor.color, 14);
+      addPopup(matchingSlot.x, matchingSlot.y - 20, `${sensor.slotType} MOUNTED! +100`, sensor.color);
+      updateForecast();
+      updateHUD();
+    } else {
+      sensor.x = gameState.dragging.originX;
+      sensor.y = gameState.dragging.originY;
+    }
+  } else {
+    sensor.x = gameState.dragging.originX;
+    sensor.y = gameState.dragging.originY;
+  }
 
-window.addEventListener("pointercancel", () => {
-  gameState.dragging.active = false;
-});
+  gameState.dragging = { active: false, sensor: null, originX: 0, originY: 0, offsetX: 0, offsetY: 0 };
+}
+
+canvas.addEventListener("pointerup", handlePointerEnd);
+canvas.addEventListener("pointercancel", handlePointerEnd);
 
 function startGame() {
   resetGame();
