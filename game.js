@@ -23,6 +23,8 @@ const hudRestartBtn = document.getElementById("hud-restart-btn");
 const resumeBtn = document.getElementById("resume-btn");
 const restartBtn = document.getElementById("restart-btn");
 const winRestartBtn = document.getElementById("win-restart-btn");
+const predBtns = document.querySelectorAll(".pred-btn");
+const submitForecastBtn = document.getElementById("submit-forecast-btn");
 
 const W = 960;
 const H = 540;
@@ -929,7 +931,41 @@ function loop(timestamp) {
 
   update(dt);
   draw();
-  requestAnimationFrame(loop);
+  predBtns.forEach((btn) => {
+  btn.addEventListener("click", () => {
+    predBtns.forEach((b) => b.classList.remove("active"));
+    btn.classList.add("active");
+    gameState.selectedForecast = btn.dataset.weather;
+  });
+});
+
+submitForecastBtn.addEventListener("click", () => {
+  if (!isPlaying()) return;
+  if (!gameState.selectedForecast) {
+    addPopup(W / 2, H - 70, "SELECT A FORECAST FIRST!", "#fbbf24");
+    return;
+  }
+
+  const currentPattern =
+    gameState.mode === GAME_STATES.LEVEL_2
+      ? gameState.forecast === "STORMY"
+        ? "STORMY"
+        : "WINDY"
+      : gameState.score >= 250
+      ? "RAINY"
+      : "SUNNY";
+
+  if (gameState.selectedForecast === currentPattern) {
+    gameState.score += 150;
+    addPopup(W / 2, H - 70, `FORECAST CORRECT! +150`, "#34d399");
+    updateForecast();
+    updateHUD();
+  } else {
+    addPopup(W / 2, H - 70, `FORECAST MISSED (${currentPattern})`, "#f43f5e");
+  }
+});
+
+requestAnimationFrame(loop);
 }
 
 // Input listeners
@@ -1070,5 +1106,39 @@ winRestartBtn.addEventListener("click", startGame);
 hudRestartBtn.addEventListener("click", startGame);
 pauseBtn.addEventListener("click", togglePause);
 resumeBtn.addEventListener("click", togglePause);
+
+predBtns.forEach((btn) => {
+  btn.addEventListener("click", () => {
+    predBtns.forEach((b) => b.classList.remove("active"));
+    btn.classList.add("active");
+    gameState.selectedForecast = btn.dataset.weather;
+  });
+});
+
+submitForecastBtn.addEventListener("click", () => {
+  if (!isPlaying()) return;
+  if (!gameState.selectedForecast) {
+    addPopup(W / 2, H - 70, "SELECT A FORECAST FIRST!", "#fbbf24");
+    return;
+  }
+
+  const currentPattern =
+    gameState.mode === GAME_STATES.LEVEL_2
+      ? gameState.forecast === "STORMY"
+        ? "STORMY"
+        : "WINDY"
+      : gameState.score >= 250
+      ? "RAINY"
+      : "SUNNY";
+
+  if (gameState.selectedForecast === currentPattern) {
+    gameState.score += 150;
+    addPopup(W / 2, H - 70, `FORECAST CORRECT! +150`, "#34d399");
+    updateForecast();
+    updateHUD();
+  } else {
+    addPopup(W / 2, H - 70, `FORECAST MISSED (${currentPattern})`, "#f43f5e");
+  }
+});
 
 requestAnimationFrame(loop);
