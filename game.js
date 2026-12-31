@@ -975,12 +975,32 @@ submitForecastBtn.addEventListener("click", () => {
       : "SUNNY";
 
   if (gameState.selectedForecast === currentPattern) {
-    gameState.score += 150;
-    addPopup(W / 2, H - 70, `FORECAST CORRECT! +150`, "#34d399");
+    let pts = 100;
+    let msg = "FORECAST CORRECT! +100";
+    if (gameState.mode === GAME_STATES.LEVEL_2) {
+      const timeBonus = Math.max(10, Math.round(60 - gameState.timer));
+      pts += timeBonus;
+      msg = `FORECAST CORRECT! +100 (+${timeBonus} TIME BONUS)`;
+    }
+    gameState.score += pts;
+    addPopup(W / 2, H - 70, msg, "#34d399");
     updateForecast();
     updateHUD();
   } else {
-    addPopup(W / 2, H - 70, `FORECAST MISSED (${currentPattern})`, "#f43f5e");
+    gameState.attempts = Math.max(0, gameState.attempts - 1);
+    const hints = {
+      SUNNY: "Hint: Low wind, warm temp & high pressure",
+      WINDY: "Hint: Strong wind & moderate pressure",
+      RAINY: "Hint: Cool temp, moderate wind & lower pressure",
+      STORMY: "Hint: Very high wind & low pressure",
+    };
+    addPopup(
+      W / 2,
+      H - 70,
+      `INCORRECT! ${hints[currentPattern] || ""}`,
+      "#f43f5e"
+    );
+    updateHUD();
   }
 });
 
@@ -1152,12 +1172,32 @@ submitForecastBtn.addEventListener("click", () => {
       : "SUNNY";
 
   if (gameState.selectedForecast === currentPattern) {
-    gameState.score += 150;
-    addPopup(W / 2, H - 70, `FORECAST CORRECT! +150`, "#34d399");
+    let pts = 100;
+    let msg = "FORECAST CORRECT! +100";
+    if (gameState.mode === GAME_STATES.LEVEL_2) {
+      const timeBonus = Math.max(10, Math.round(60 - gameState.timer));
+      pts += timeBonus;
+      msg = `FORECAST CORRECT! +100 (+${timeBonus} TIME BONUS)`;
+    }
+    gameState.score += pts;
+    addPopup(W / 2, H - 70, msg, "#34d399");
     updateForecast();
     updateHUD();
   } else {
-    addPopup(W / 2, H - 70, `FORECAST MISSED (${currentPattern})`, "#f43f5e");
+    gameState.attempts = Math.max(0, gameState.attempts - 1);
+    const hints = {
+      SUNNY: "Hint: Low wind, warm temp & high pressure",
+      WINDY: "Hint: Strong wind & moderate pressure",
+      RAINY: "Hint: Cool temp, moderate wind & lower pressure",
+      STORMY: "Hint: Very high wind & low pressure",
+    };
+    addPopup(
+      W / 2,
+      H - 70,
+      `INCORRECT! ${hints[currentPattern] || ""}`,
+      "#f43f5e"
+    );
+    updateHUD();
   }
 });
 
