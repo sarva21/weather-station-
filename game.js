@@ -10,13 +10,17 @@ const hpFillEl = document.getElementById("hp-bar-fill");
 const startOverlay = document.getElementById("start-overlay");
 const pauseOverlay = document.getElementById("pause-overlay");
 const gameoverOverlay = document.getElementById("gameover-overlay");
+const winOverlay = document.getElementById("win-overlay");
 const finalScoreEl = document.getElementById("final-score");
 const finalBestEl = document.getElementById("final-best");
+const winScoreEl = document.getElementById("win-score");
+const winBestEl = document.getElementById("win-best");
 
 const startBtn = document.getElementById("start-btn");
 const pauseBtn = document.getElementById("pause-btn");
 const resumeBtn = document.getElementById("resume-btn");
 const restartBtn = document.getElementById("restart-btn");
+const winRestartBtn = document.getElementById("win-restart-btn");
 
 const W = 960;
 const H = 540;
@@ -33,10 +37,19 @@ function resizeCanvas() {
 resizeCanvas();
 window.addEventListener("resize", resizeCanvas);
 
+const GAME_STATES = {
+  MENU: "MENU",
+  LEVEL_1: "LEVEL_1",
+  LEVEL_2: "LEVEL_2",
+  WIN: "WIN",
+  LOSE: "LOSE",
+};
+
 const keys = { left: false, right: false };
 
 const state = {
-  mode: "start", // start | playing | paused | gameover
+  mode: GAME_STATES.MENU,
+  paused: false,
   score: 0,
   best: Number(localStorage.getItem(STORAGE_KEY) || 0),
   hp: 100,
@@ -51,6 +64,13 @@ const state = {
   windTimer: 0,
   lastTime: 0,
 };
+
+function isPlaying() {
+  return (
+    !state.paused &&
+    (state.mode === GAME_STATES.LEVEL_1 || state.mode === GAME_STATES.LEVEL_2)
+  );
+}
 
 const drone = {
   x: W / 2,
@@ -138,7 +158,7 @@ function spawnParticles(x, y, color, count = 10) {
 }
 
 function fireProbe() {
-  if (state.mode !== "playing" || state.probeCooldown > 0) return;
+  if (!isPlaying() || state.probeCooldown > 0) return;
   probes.push({
     x: drone.x,
     y: drone.y - 18,
@@ -185,24 +205,20 @@ function spawnEntity() {
 }
 
 function updateForecast() {
-  const prevLevel = state.level;
-  state.level = 1 + Math.floor(state.score / 500);
-  if (state.level > prevLevel) {
-    addPopup(W / 2, 120, `LEVEL ${state.level}!`, "#fbbf24");
-  }
-
-  if (state.level >= 5) {
-    state.forecast = "SEVERE STORM";
-  } else if (state.level >= 3) {
+  if (state.mode === GAME_STATES.LEVEL_1 && state.score >= 500) {
+    state.mode = GAME_STATES.LEVEL_2;
+    state.level = 2;
     state.forecast = "GALE FORCE";
-  } else if (state.level >= 2) {
-    state.forecast = "SCATTERED RAIN";
-  } else {
-    state.forecast = "CLEAR";
+    state.windForce = (Math.random() < 0.5 ? -1 : 1) * 65;
+    state.windTimer = 6;
+    addPopup(W / 2, 120, "LEVEL 2!", "#fbbf24");
+  } else if (state.mode === GAME_STATES.LEVEL_2 && state.score >= 1200) {
+    winGame();
+    return;
   }
 
-  if (state.level >= 3 && state.windTimer <= 0) {
-    state.windForce = (Math.random() < 0.5 ? -1 : 1) * (45 + state.level * 8);
+  if (state.mode === GAME_STATES.LEVEL_2 && state.windTimer <= 0) {
+    state.windForce = (Math.random() < 0.5 ? -1 : 1) * 65;
     state.windTimer = 5 + Math.random() * 4;
   }
 }
@@ -220,7 +236,7 @@ function damageStation(amount) {
 }
 
 function endGame() {
-  state.mode = "gameover";
+  state.mode = GAME_STATES.LOSE;
   if (state.score > state.best) {
     state.best = state.score;
     localStorage.setItem(STORAGE_KEY, String(state.best));
@@ -228,6 +244,18 @@ function endGame() {
   finalScoreEl.textContent = state.score;
   finalBestEl.textContent = state.best;
   gameoverOverlay.classList.remove("hidden");
+  updateHUD();
+}
+
+function winGame() {
+  state.mode = GAME_STATES.WIN;
+  if (state.score > state.best) {
+    state.best = state.score;
+    localStorage.setItem(STORAGE_KEY, String(state.best));
+  }
+  winScoreEl.textContent = state.score;
+  winBestEl.textContent = state.best;
+  winOverlay.classList.remove("hidden");
   updateHUD();
 }
 
@@ -239,7 +267,7 @@ function update(dt) {
     if (c.x < -90) c.x = W + 90;
   }
 
-  if (state.mode !== "playing") return;
+  if (!isPlaying()) return;
 
   state.probeCooldown = Math.max(0, state.probeCooldown - dt);
   state.flashAlpha = Math.max(0, state.flashAlpha - dt * 1.4);
@@ -560,7 +588,7 @@ window.addEventListener("keyup", (e) => {
 });
 
 canvas.addEventListener("pointermove", (e) => {
-  if (state.mode !== "playing") return;
+  if (!isPlaying()) return;
   const rect = canvas.getBoundingClientRect();
   const scaleX = W / rect.width;
   const targetX = (e.clientX - rect.left) * scaleX;
@@ -573,24 +601,27 @@ canvas.addEventListener("pointerdown", () => {
 
 function startGame() {
   resetGame();
-  state.mode = "playing";
+  state.mode = GAME_STATES.LEVEL_1;
+  state.paused = false;
   startOverlay.classList.add("hidden");
   pauseOverlay.classList.add("hidden");
   gameoverOverlay.classList.add("hidden");
+  winOverlay.classList.add("hidden");
 }
 
 function togglePause() {
-  if (state.mode === "playing") {
-    state.mode = "paused";
+  if (state.mode !== GAME_STATES.LEVEL_1 && state.mode !== GAME_STATES.LEVEL_2) return;
+  state.paused = !state.paused;
+  if (state.paused) {
     pauseOverlay.classList.remove("hidden");
-  } else if (state.mode === "paused") {
-    state.mode = "playing";
+  } else {
     pauseOverlay.classList.add("hidden");
   }
 }
 
 startBtn.addEventListener("click", startGame);
 restartBtn.addEventListener("click", startGame);
+winRestartBtn.addEventListener("click", startGame);
 pauseBtn.addEventListener("click", togglePause);
 resumeBtn.addEventListener("click", togglePause);
 
