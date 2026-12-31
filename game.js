@@ -47,11 +47,21 @@ const GAME_STATES = {
 
 const keys = { left: false, right: false };
 
-const state = {
+const gameState = {
   mode: GAME_STATES.MENU,
   paused: false,
   score: 0,
   best: Number(localStorage.getItem(STORAGE_KEY) || 0),
+  timer: 0,
+  attempts: 0,
+  weatherTarget: { condition: "CLEAR", targetScore: 500 },
+  sensors: [
+    { id: "anemometer", label: "Anemometer", active: true },
+    { id: "barometer", label: "Barometer", active: true },
+    { id: "rainGauge", label: "Rain Gauge", active: true },
+    { id: "solarPanel", label: "Solar Panel", active: true },
+  ],
+  dragging: { active: false, startX: 0, currentX: 0 },
   hp: 100,
   level: 1,
   combo: 0,
@@ -67,8 +77,8 @@ const state = {
 
 function isPlaying() {
   return (
-    !state.paused &&
-    (state.mode === GAME_STATES.LEVEL_1 || state.mode === GAME_STATES.LEVEL_2)
+    !gameState.paused &&
+    (gameState.mode === GAME_STATES.LEVEL_1 || gameState.mode === GAME_STATES.LEVEL_2)
   );
 }
 
@@ -93,20 +103,23 @@ const bgClouds = Array.from({ length: 7 }, (_, i) => ({
   speed: 12 + Math.random() * 18,
 }));
 
-bestEl.textContent = state.best;
+bestEl.textContent = gameState.best;
 
 function resetGame() {
-  state.score = 0;
-  state.hp = 100;
-  state.level = 1;
-  state.combo = 0;
-  state.forecast = "CLEAR";
-  state.flashAlpha = 0;
-  state.shakeTime = 0;
-  state.spawnTimer = 0.6;
-  state.probeCooldown = 0;
-  state.windForce = 0;
-  state.windTimer = 0;
+  gameState.score = 0;
+  gameState.timer = 0;
+  gameState.hp = 100;
+  gameState.level = 1;
+  gameState.combo = 0;
+  gameState.forecast = "CLEAR";
+  gameState.weatherTarget = { condition: "CLEAR", targetScore: 500 };
+  gameState.dragging = { active: false, startX: 0, currentX: 0 };
+  gameState.flashAlpha = 0;
+  gameState.shakeTime = 0;
+  gameState.spawnTimer = 0.6;
+  gameState.probeCooldown = 0;
+  gameState.windForce = 0;
+  gameState.windTimer = 0;
 
   drone.x = W / 2;
   drone.vx = 0;
@@ -120,12 +133,12 @@ function resetGame() {
 }
 
 function updateHUD() {
-  scoreEl.textContent = state.score;
-  bestEl.textContent = state.best;
-  levelEl.textContent = state.level;
-  weatherEl.textContent = state.forecast;
+  scoreEl.textContent = gameState.score;
+  bestEl.textContent = gameState.best;
+  levelEl.textContent = gameState.level;
+  weatherEl.textContent = gameState.forecast;
 
-  const pct = Math.max(0, Math.min(100, state.hp));
+  const pct = Math.max(0, Math.min(100, gameState.hp));
   hpFillEl.style.width = `${pct}%`;
   if (pct > 55) {
     hpFillEl.style.background = "linear-gradient(90deg, #34d399, #38bdf8)";
@@ -158,20 +171,20 @@ function spawnParticles(x, y, color, count = 10) {
 }
 
 function fireProbe() {
-  if (!isPlaying() || state.probeCooldown > 0) return;
+  if (!isPlaying() || gameState.probeCooldown > 0) return;
   probes.push({
     x: drone.x,
     y: drone.y - 18,
     vy: -560,
     r: 6,
   });
-  state.probeCooldown = 0.22;
+  gameState.probeCooldown = 0.22;
   spawnParticles(drone.x, drone.y - 16, "#38bdf8", 5);
 }
 
 function spawnEntity() {
   const roll = Math.random();
-  const levelBoost = (state.level - 1) * 18;
+  const levelBoost = (gameState.level - 1) * 18;
   let type = "rain";
 
   if (roll < 0.24) {
@@ -205,56 +218,57 @@ function spawnEntity() {
 }
 
 function updateForecast() {
-  if (state.mode === GAME_STATES.LEVEL_1 && state.score >= 500) {
-    state.mode = GAME_STATES.LEVEL_2;
-    state.level = 2;
-    state.forecast = "GALE FORCE";
-    state.windForce = (Math.random() < 0.5 ? -1 : 1) * 65;
-    state.windTimer = 6;
+  if (gameState.mode === GAME_STATES.LEVEL_1 && gameState.score >= 500) {
+    gameState.mode = GAME_STATES.LEVEL_2;
+    gameState.level = 2;
+    gameState.forecast = "GALE FORCE";
+    gameState.weatherTarget = { condition: "GALE FORCE", targetScore: 1200 };
+    gameState.windForce = (Math.random() < 0.5 ? -1 : 1) * 65;
+    gameState.windTimer = 6;
     addPopup(W / 2, 120, "LEVEL 2!", "#fbbf24");
-  } else if (state.mode === GAME_STATES.LEVEL_2 && state.score >= 1200) {
+  } else if (gameState.mode === GAME_STATES.LEVEL_2 && gameState.score >= 1200) {
     winGame();
     return;
   }
 
-  if (state.mode === GAME_STATES.LEVEL_2 && state.windTimer <= 0) {
-    state.windForce = (Math.random() < 0.5 ? -1 : 1) * 65;
-    state.windTimer = 5 + Math.random() * 4;
+  if (gameState.mode === GAME_STATES.LEVEL_2 && gameState.windTimer <= 0) {
+    gameState.windForce = (Math.random() < 0.5 ? -1 : 1) * 65;
+    gameState.windTimer = 5 + Math.random() * 4;
   }
 }
 
 function damageStation(amount) {
-  state.hp = Math.max(0, state.hp - amount);
-  state.combo = 0;
-  state.shakeTime = 0.22;
-  state.flashAlpha = 0.35;
+  gameState.hp = Math.max(0, gameState.hp - amount);
+  gameState.combo = 0;
+  gameState.shakeTime = 0.22;
+  gameState.flashAlpha = 0.35;
   updateHUD();
 
-  if (state.hp <= 0) {
+  if (gameState.hp <= 0) {
     endGame();
   }
 }
 
 function endGame() {
-  state.mode = GAME_STATES.LOSE;
-  if (state.score > state.best) {
-    state.best = state.score;
-    localStorage.setItem(STORAGE_KEY, String(state.best));
+  gameState.mode = GAME_STATES.LOSE;
+  if (gameState.score > gameState.best) {
+    gameState.best = gameState.score;
+    localStorage.setItem(STORAGE_KEY, String(gameState.best));
   }
-  finalScoreEl.textContent = state.score;
-  finalBestEl.textContent = state.best;
+  finalScoreEl.textContent = gameState.score;
+  finalBestEl.textContent = gameState.best;
   gameoverOverlay.classList.remove("hidden");
   updateHUD();
 }
 
 function winGame() {
-  state.mode = GAME_STATES.WIN;
-  if (state.score > state.best) {
-    state.best = state.score;
-    localStorage.setItem(STORAGE_KEY, String(state.best));
+  gameState.mode = GAME_STATES.WIN;
+  if (gameState.score > gameState.best) {
+    gameState.best = gameState.score;
+    localStorage.setItem(STORAGE_KEY, String(gameState.best));
   }
-  winScoreEl.textContent = state.score;
-  winBestEl.textContent = state.best;
+  winScoreEl.textContent = gameState.score;
+  winBestEl.textContent = gameState.best;
   winOverlay.classList.remove("hidden");
   updateHUD();
 }
@@ -262,20 +276,21 @@ function winGame() {
 function update(dt) {
   // Background clouds always drift
   for (const c of bgClouds) {
-    c.x += (c.speed + state.windForce * 0.25) * dt;
+    c.x += (c.speed + gameState.windForce * 0.25) * dt;
     if (c.x > W + 90) c.x = -90;
     if (c.x < -90) c.x = W + 90;
   }
 
   if (!isPlaying()) return;
 
-  state.probeCooldown = Math.max(0, state.probeCooldown - dt);
-  state.flashAlpha = Math.max(0, state.flashAlpha - dt * 1.4);
-  state.shakeTime = Math.max(0, state.shakeTime - dt);
+  gameState.timer += dt;
+  gameState.probeCooldown = Math.max(0, gameState.probeCooldown - dt);
+  gameState.flashAlpha = Math.max(0, gameState.flashAlpha - dt * 1.4);
+  gameState.shakeTime = Math.max(0, gameState.shakeTime - dt);
 
-  if (state.windTimer > 0) {
-    state.windTimer -= dt;
-    if (state.windTimer <= 0) state.windForce = 0;
+  if (gameState.windTimer > 0) {
+    gameState.windTimer -= dt;
+    if (gameState.windTimer <= 0) gameState.windForce = 0;
   }
 
   // Drone movement
@@ -283,17 +298,17 @@ function update(dt) {
   if (keys.left) moveDir -= 1;
   if (keys.right) moveDir += 1;
 
-  drone.vx = moveDir * drone.speed + state.windForce * 0.55;
+  drone.vx = moveDir * drone.speed + gameState.windForce * 0.55;
   drone.x += drone.vx * dt;
   drone.x = Math.max(drone.w / 2 + 10, Math.min(W - drone.w / 2 - 10, drone.x));
   drone.dishAngle += dt * 3.5;
 
   // Spawn weather entities
-  state.spawnTimer -= dt;
-  if (state.spawnTimer <= 0) {
+  gameState.spawnTimer -= dt;
+  if (gameState.spawnTimer <= 0) {
     spawnEntity();
-    const interval = Math.max(0.32, 1.05 - (state.level - 1) * 0.1);
-    state.spawnTimer = interval;
+    const interval = Math.max(0.32, 1.05 - (gameState.level - 1) * 0.1);
+    gameState.spawnTimer = interval;
   }
 
   // Update probes
@@ -329,9 +344,9 @@ function update(dt) {
     }
 
     if (hitByProbe) {
-      state.combo += 1;
-      const pts = 120 + state.combo * 15;
-      state.score += pts;
+      gameState.combo += 1;
+      const pts = 120 + gameState.combo * 15;
+      gameState.score += pts;
       spawnParticles(e.x, e.y, "#a855f7", 14);
       addPopup(e.x, e.y, `+${pts} SCANNED!`, "#c084fc");
       entities.splice(i, 1);
@@ -348,16 +363,16 @@ function update(dt) {
 
     if (dx * dx + dy * dy < e.r * e.r) {
       if (e.type === "solar") {
-        state.combo += 1;
-        const pts = 60 + state.combo * 10;
-        state.score += pts;
-        state.hp = Math.min(100, state.hp + 8);
+        gameState.combo += 1;
+        const pts = 60 + gameState.combo * 10;
+        gameState.score += pts;
+        gameState.hp = Math.min(100, gameState.hp + 8);
         spawnParticles(e.x, e.y, "#fbbf24", 12);
         addPopup(e.x, e.y, `+${pts} SOLAR`, "#fbbf24");
       } else if (e.type === "rain") {
-        state.combo += 1;
-        const pts = 80 + state.combo * 10;
-        state.score += pts;
+        gameState.combo += 1;
+        const pts = 80 + gameState.combo * 10;
+        gameState.score += pts;
         spawnParticles(e.x, e.y, "#38bdf8", 12);
         addPopup(e.x, e.y, `+${pts} DATA`, "#38bdf8");
       } else if (e.type === "storm") {
@@ -418,17 +433,17 @@ function drawCloudShape(x, y, r, color) {
 
 function draw() {
   ctx.save();
-  if (state.shakeTime > 0) {
-    const mag = 6 * (state.shakeTime / 0.22);
+  if (gameState.shakeTime > 0) {
+    const mag = 6 * (gameState.shakeTime / 0.22);
     ctx.translate((Math.random() - 0.5) * mag, (Math.random() - 0.5) * mag);
   }
 
   // Sky gradient shifts with level
   const skyGrad = ctx.createLinearGradient(0, 0, 0, H);
-  if (state.level >= 4) {
+  if (gameState.level >= 4) {
     skyGrad.addColorStop(0, "#140f2d");
     skyGrad.addColorStop(1, "#2a1b4e");
-  } else if (state.level >= 2) {
+  } else if (gameState.level >= 2) {
     skyGrad.addColorStop(0, "#0f213d");
     skyGrad.addColorStop(1, "#1e3a5f");
   } else {
@@ -551,8 +566,8 @@ function draw() {
   ctx.globalAlpha = 1;
 
   // Lightning / damage flash
-  if (state.flashAlpha > 0) {
-    ctx.fillStyle = `rgba(244, 63, 94, ${state.flashAlpha})`;
+  if (gameState.flashAlpha > 0) {
+    ctx.fillStyle = `rgba(244, 63, 94, ${gameState.flashAlpha})`;
     ctx.fillRect(0, 0, W, H);
   }
 
@@ -560,9 +575,9 @@ function draw() {
 }
 
 function loop(timestamp) {
-  if (!state.lastTime) state.lastTime = timestamp;
-  const dt = Math.min(0.05, (timestamp - state.lastTime) / 1000);
-  state.lastTime = timestamp;
+  if (!gameState.lastTime) gameState.lastTime = timestamp;
+  const dt = Math.min(0.05, (timestamp - gameState.lastTime) / 1000);
+  gameState.lastTime = timestamp;
 
   update(dt);
   draw();
@@ -587,22 +602,38 @@ window.addEventListener("keyup", (e) => {
   if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") keys.right = false;
 });
 
+canvas.addEventListener("pointerdown", (e) => {
+  const rect = canvas.getBoundingClientRect();
+  const x = (e.clientX - rect.left) * (W / rect.width);
+  gameState.dragging.active = true;
+  gameState.dragging.startX = x;
+  gameState.dragging.currentX = x;
+  fireProbe();
+});
+
 canvas.addEventListener("pointermove", (e) => {
   if (!isPlaying()) return;
   const rect = canvas.getBoundingClientRect();
-  const scaleX = W / rect.width;
-  const targetX = (e.clientX - rect.left) * scaleX;
+  const targetX = (e.clientX - rect.left) * (W / rect.width);
+  if (gameState.dragging.active) {
+    gameState.dragging.currentX = targetX;
+  }
   drone.x = Math.max(drone.w / 2 + 10, Math.min(W - drone.w / 2 - 10, targetX));
 });
 
-canvas.addEventListener("pointerdown", () => {
-  fireProbe();
+window.addEventListener("pointerup", () => {
+  gameState.dragging.active = false;
+});
+
+window.addEventListener("pointercancel", () => {
+  gameState.dragging.active = false;
 });
 
 function startGame() {
   resetGame();
-  state.mode = GAME_STATES.LEVEL_1;
-  state.paused = false;
+  gameState.attempts += 1;
+  gameState.mode = GAME_STATES.LEVEL_1;
+  gameState.paused = false;
   startOverlay.classList.add("hidden");
   pauseOverlay.classList.add("hidden");
   gameoverOverlay.classList.add("hidden");
@@ -610,9 +641,9 @@ function startGame() {
 }
 
 function togglePause() {
-  if (state.mode !== GAME_STATES.LEVEL_1 && state.mode !== GAME_STATES.LEVEL_2) return;
-  state.paused = !state.paused;
-  if (state.paused) {
+  if (gameState.mode !== GAME_STATES.LEVEL_1 && gameState.mode !== GAME_STATES.LEVEL_2) return;
+  gameState.paused = !gameState.paused;
+  if (gameState.paused) {
     pauseOverlay.classList.remove("hidden");
   } else {
     pauseOverlay.classList.add("hidden");
