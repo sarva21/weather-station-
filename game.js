@@ -131,6 +131,7 @@ const gameState = {
     { id: "PRESSURE", label: "PRESSURE", color: "#a855f7", x: W / 2 + 54, y: GROUND_Y - 26, r: 18, mounted: false },
   ],
   dragging: { active: false, startX: 0, currentX: 0 },
+  pointer: { x: -999, y: -999 },
   hp: 100,
   level: 1,
   combo: 0,
@@ -781,19 +782,33 @@ function draw() {
 
   // Three evenly spaced sensors in the dock
   for (const sensor of dockSensors) {
+    const dx = gameState.pointer.x - sensor.x;
+    const dy = gameState.pointer.y - sensor.y;
+    const isCovered = dx * dx + dy * dy <= (sensor.r + 6) * (sensor.r + 6);
+
+    ctx.save();
+    ctx.translate(sensor.x, sensor.y);
+    if (isCovered) {
+      ctx.scale(1.18, 1.18);
+      ctx.shadowColor = sensor.color;
+      ctx.shadowBlur = 16;
+    }
+
     ctx.beginPath();
-    ctx.arc(sensor.x, sensor.y, sensor.r, 0, Math.PI * 2);
+    ctx.arc(0, 0, sensor.r, 0, Math.PI * 2);
     ctx.fillStyle = sensor.color;
     ctx.fill();
-    ctx.lineWidth = 2;
+    ctx.lineWidth = isCovered ? 3 : 2;
     ctx.strokeStyle = sensor.accentColor;
     ctx.stroke();
 
+    ctx.shadowBlur = 0;
     ctx.font = "bold 9px Segoe UI, sans-serif";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillStyle = "#0f172a";
-    ctx.fillText(sensor.slotType, sensor.x, sensor.y);
+    ctx.fillText(sensor.slotType, 0, 0);
+    ctx.restore();
   }
   ctx.restore();
 
@@ -844,13 +859,22 @@ canvas.addEventListener("pointerdown", (e) => {
 });
 
 canvas.addEventListener("pointermove", (e) => {
-  if (!isPlaying()) return;
   const rect = canvas.getBoundingClientRect();
   const targetX = (e.clientX - rect.left) * (W / rect.width);
+  const targetY = (e.clientY - rect.top) * (H / rect.height);
+  gameState.pointer.x = targetX;
+  gameState.pointer.y = targetY;
+
+  if (!isPlaying()) return;
   if (gameState.dragging.active) {
     gameState.dragging.currentX = targetX;
   }
   drone.x = Math.max(drone.w / 2 + 10, Math.min(W - drone.w / 2 - 10, targetX));
+});
+
+canvas.addEventListener("pointerleave", () => {
+  gameState.pointer.x = -999;
+  gameState.pointer.y = -999;
 });
 
 window.addEventListener("pointerup", () => {
