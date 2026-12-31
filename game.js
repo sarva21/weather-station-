@@ -85,6 +85,38 @@ function sampleWeatherReadings(patternKey) {
   };
 }
 
+function updateSensorReadings(time) {
+  const patternKey =
+    gameState.mode === GAME_STATES.LEVEL_2
+      ? gameState.forecast === "STORMY"
+        ? "STORMY"
+        : "WINDY"
+      : gameState.score >= 250
+      ? "RAINY"
+      : "SUNNY";
+  const p = WEATHER_PATTERNS[patternKey] || WEATHER_PATTERNS.SUNNY;
+
+  const waveValue = (range, freq, phase, noiseAmp) => {
+    const mid = (range.min + range.max) / 2;
+    const amp = (range.max - range.min) / 2;
+    const raw =
+      mid +
+      Math.sin(time * freq + phase) * (amp * 0.75) +
+      (Math.random() - 0.5) * noiseAmp;
+    return Math.round(Math.max(range.min, Math.min(range.max, raw)));
+  };
+
+  for (const sensor of dockSensors) {
+    if (sensor.slotType === "WIND") {
+      sensor.reading = waveValue(p.wind, 1.4, 0, 2.2);
+    } else if (sensor.slotType === "TEMP") {
+      sensor.reading = waveValue(p.temp, 0.7, 1.8, 0.8);
+    } else if (sensor.slotType === "PRESSURE") {
+      sensor.reading = waveValue(p.pressure, 0.5, 3.4, 1.2);
+    }
+  }
+}
+
 class Sensor {
   constructor({ id, slotType, name, color, accentColor, unit, x = 0, y = 0, r = 16 }) {
     this.id = id;
@@ -419,6 +451,7 @@ function update(dt) {
 
   gameState.timer += dt;
   timerEl.textContent = formatTime(gameState.timer);
+  updateSensorReadings(gameState.timer);
   gameState.probeCooldown = Math.max(0, gameState.probeCooldown - dt);
   gameState.flashAlpha = Math.max(0, gameState.flashAlpha - dt * 1.4);
   gameState.shakeTime = Math.max(0, gameState.shakeTime - dt);
