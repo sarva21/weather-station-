@@ -18,10 +18,20 @@ const pauseBtn = document.getElementById("pause-btn");
 const resumeBtn = document.getElementById("resume-btn");
 const restartBtn = document.getElementById("restart-btn");
 
-const W = canvas.width;
-const H = canvas.height;
+const W = 960;
+const H = 540;
 const GROUND_Y = H - 64;
 const STORAGE_KEY = "weather_station_best_v1";
+
+function resizeCanvas() {
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = Math.round(W * dpr);
+  canvas.height = Math.round(H * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+
+resizeCanvas();
+window.addEventListener("resize", resizeCanvas);
 
 const keys = { left: false, right: false };
 

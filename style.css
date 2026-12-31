@@ -110,12 +110,12 @@ body {
 .canvas-wrap {
   position: relative;
   width: 100%;
-  aspect-ratio: 900 / 560;
+  aspect-ratio: 960 / 540;
   border-radius: 16px;
   overflow: hidden;
   border: 1px solid var(--border);
   box-shadow: 0 22px 60px rgba(0, 0, 0, 0.55);
-  background: #0d1b2a;
+  background: #0a1628;
 }
 
 #game-canvas {
